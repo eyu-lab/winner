@@ -1341,3 +1341,19 @@ html.av-lock { overflow: hidden; }
 .audience-switch a { padding: 9px 20px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--navy); transition: background .2s, color .2s; }
 .audience-switch a.on, .audience-switch a:hover { background: var(--navy); color: #fff; }
 .form-card .form-sub + .form-grid { margin-top: 22px; }
+
+
+/* Home: การ์ด Other Exchange Program = ประกาศดูแลผู้สูงอายุไต้หวัน */
+.cat-other.cat-ann { --tint: linear-gradient(180deg, rgba(226,96,28,.25) 0%, rgba(226,96,28,.55) 45%, rgba(180,71,15,.92) 100%); background-position: 72% 13% !important; background-size: 230% auto !important; }
+.cat-card .open-badge { position: absolute; top: 14px; right: 14px; z-index: 2; background: #16a34a; color: #fff; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+.cat-card:hover .open-badge, .cat-card:focus-visible .open-badge { opacity: 0; }
+.ci-tag.ci-open { background: #16a34a; color: #fff; border-color: transparent; font-weight: 600; }
+@media (max-width: 640px) { .cat-card .open-badge { display: none; } }
+
+/* สถิติผู้เข้าชม — ป้ายลอยมุมซ้ายล่างของทุกหน้า */
+.visit-count { position: fixed; left: 16px; bottom: 16px; z-index: 40; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,.94); color: #475569; font-size: 12px; box-shadow: 0 4px 16px rgba(11,47,134,.16); border: 1px solid #e2e8f0; backdrop-filter: blur(6px); }
+.visit-count[hidden] { display: none; }
+.visit-count svg { width: 15px; height: 15px; color: var(--navy, #0b2f86); }
+.visit-count b { color: var(--navy, #0b2f86); font-weight: 700; }
+.visit-count .vc-sep { opacity: .4; }
+@media (max-width: 640px) { .visit-count { left: 10px; bottom: 10px; padding: 5px 11px; font-size: 11px; } }

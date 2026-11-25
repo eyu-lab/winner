@@ -192,8 +192,8 @@ ${anns.length ? "" : `
 
                 <div class="form-group-title"><span class="n">2</span>ข้อมูลส่วนตัว</div>
                 <div class="form-grid">
-                  <div class="field"><label for="j-name">ชื่อ-นามสกุล (ภาษาไทย) <span class="req">*</span></label><input id="j-name" name="ชื่อ-นามสกุล" required autocomplete="name" placeholder="เช่น สมชาย ใจดี"></div>
-                  <div class="field"><label for="j-name-en">ชื่อ-นามสกุล (ภาษาอังกฤษ) <span class="req">*</span></label><input id="j-name-en" name="ชื่อ-นามสกุล (อังกฤษ)" required placeholder="เช่น Somchai Jaidee" autocomplete="off" lang="en"></div>
+                  <div class="field"><label for="j-name">ชื่อ-นามสกุล (ภาษาไทย) <span class="req">*</span></label><input id="j-name" name="ชื่อ-นามสกุล" required autocomplete="name"></div>
+                  <div class="field"><label for="j-name-en">ชื่อ-นามสกุล (ภาษาอังกฤษ) <span class="req">*</span></label><input id="j-name-en" name="ชื่อ-นามสกุล (อังกฤษ)" required data-en-only autocomplete="off" lang="en" inputmode="latin"></div>
                   <div class="field"><span class="label">เพศ <span class="req">*</span></span>
                     <div class="choice-row">
                       <label class="choice"><input type="radio" name="เพศ" value="ชาย" required><span>ชาย</span></label>
@@ -215,7 +215,7 @@ ${anns.length ? "" : `
                     <label class="same-addr"><input type="checkbox" id="j-addr-same"> ใช้ที่อยู่เดียวกับบัตรประชาชน</label>
                     <textarea id="j-addr" name="ที่อยู่ที่ติดต่อได้" required placeholder="บ้านเลขที่ หมู่ ถนน ตำบล/แขวง อำเภอ/เขต จังหวัด รหัสไปรษณีย์"></textarea></div>
                   <div class="field"><label for="j-tel">เบอร์โทรศัพท์ <span class="req">*</span></label><input id="j-tel" type="tel" name="เบอร์โทร" required inputmode="tel" placeholder="08xxxxxxxx"></div>
-                  <div class="field full"><label for="j-email">อีเมล</label><input id="j-email" type="email" name="อีเมล"></div>
+                  <div class="field full"><label for="j-email">อีเมล <span class="req">*</span></label><input id="j-email" type="email" name="อีเมล" required></div>
                 </div>
 
                 <div class="form-group-title"><span class="n">4</span>การศึกษา</div>

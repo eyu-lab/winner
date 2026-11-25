@@ -26,6 +26,7 @@
     shieldCheck: p('<path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'),
     home: p('<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>'),
     grad: p('<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>'),
+    eye: p('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
     globe: p('<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>'),
     languages: p('<path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/>'),
     coins: p('<circle cx="8" cy="8" r="6"/><path d="M18.1 10.4A6 6 0 1 1 10.3 18M7 6h1v4M16.7 13.9l.7.7-2.8 2.8"/>'),
@@ -234,7 +235,7 @@
         <h4>Programs</h4>
         <a href="job.html">Manpower</a>
         <a href="internship.html">Internships</a>
-        <a href="index.html#programs">Other Exchange Programs</a>
+        <a href="job-country.html?c=taiwan#announcements">ดูแลผู้สูงอายุที่ไต้หวัน</a>
       </div>
       <div class="footer-col">
         <h4>Contact Us</h4>
@@ -250,7 +251,8 @@
     </div>
     <div class="copyright">© ${new Date().getFullYear()} Winner HR International Co.,Ltd. All Rights Reserved.</div>
   </footer>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>`;
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="visit-count" hidden aria-label="สถิติผู้เข้าชม"></div>`;
 
   const hSlot = document.getElementById("site-header");
   if (hSlot) hSlot.outerHTML = header;
@@ -380,11 +382,30 @@
     if (b) setLang(b.dataset.lang);
   });
 
+  /* สถิติผู้เข้าชม (นับผ่าน Apps Script เดียวกับฟอร์ม) — นับ 1 ครั้งต่อหน้า ต่อการเปิดเว็บ 1 รอบ */
+  function initVisitCount() {
+    const el = document.querySelector(".visit-count");
+    if (!el || !CFG.formEndpoint || !/^https:/.test(CFG.formEndpoint)) return;
+    const pageKey = pageFile + (pageFile === "job-country.html" ? location.search.toLowerCase().match(/^\?c=[a-z0-9-]+/)?.[0] || "" : "");
+    const seenKey = "winner_seen_" + pageKey;
+    let seen = false;
+    try { seen = sessionStorage.getItem(seenKey) === "1"; sessionStorage.setItem(seenKey, "1"); } catch (e) {}
+    const url = CFG.formEndpoint + "?hit=" + encodeURIComponent(pageKey) + (seen ? "&count=0" : "");
+    fetch(url).then((r) => r.json()).then((d) => {
+      if (!d || !d.ok || typeof d.views !== "number") return;
+      const n = (v) => v.toLocaleString("en-US");
+      el.innerHTML = `${ICONS.eye}<span>ผู้เข้าชมหน้านี้</span> <b>${n(d.views)}</b><span class="vc-sep">|</span><span>ทั้งเว็บไซต์</span> <b>${n(d.total)}</b>`;
+      el.hidden = false;
+    }).catch(() => {});
+  }
+  window.WINNER_I18N?.add({ "ผู้เข้าชมหน้านี้": "Page views", "ทั้งเว็บไซต์": "Site total" });
+
   document.addEventListener("DOMContentLoaded", () => {
     initIcons();
     applyLangImages();
     initMedia();
     initReveal();
+    initVisitCount();
   });
 
   // เลือก EN ไว้ → แปลทันที (ข้อความที่สคริปต์สร้างทีหลังจะถูกแปลอัตโนมัติ)

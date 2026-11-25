@@ -35,6 +35,9 @@
  *   PDF จะอยู่ในโฟลเดอร์เดียวกัน ("Winner - ใบสมัคร PDF") ชื่อไฟล์ขึ้นต้นด้วย "ใบสมัครฝึกงาน_"
  *   และลิงก์อยู่ในคอลัมน์ "ใบสมัคร PDF" ของแท็บ Internship
  *
+ * อีเมลยืนยันถึงผู้สมัคร: ส่งอัตโนมัติไปที่อีเมลที่ผู้สมัครกรอก (ดู sendConfirmation)
+ *   หลังวางโค้ดใหม่ ให้เลือกฟังก์ชัน testConfirmation → Run (อนุญาตสิทธิ์ส่งอีเมลถ้าถูกถาม) → Deploy เวอร์ชันใหม่
+ *
  * (ไม่บังคับ) ใส่อีเมลใน NOTIFY_EMAIL เพื่อรับแจ้งเตือนทุกครั้งที่มีคนสมัคร
  */
 const NOTIFY_EMAIL = ""; // เช่น "winner96mp@gmail.com"
@@ -96,6 +99,8 @@ function doPost(e) {
     const data = Object.assign({}, e.parameter);
     const rawType = data.formType;
     delete data.formType;
+    const lang = data._lang === "en" ? "en" : "th";
+    delete data._lang;
     const type = detectType(rawType, data);
     if (type === "other") data["formType (ไม่รู้จัก)"] = rawType || "(ไม่มี)"; // ไว้ตรวจสอบว่าทำไมไปลงแท็บ Other
     saveUploads(data);
@@ -123,12 +128,85 @@ function doPost(e) {
       MailApp.sendEmail(NOTIFY_EMAIL, "[Winner] ใบสมัครใหม่ — " + name, body);
     }
 
+    // อีเมลยืนยันถึงผู้สมัคร (ส่งไม่สำเร็จก็ไม่กระทบ — ข้อมูลบันทึกแล้ว)
+    try { sendConfirmation(type, data, lang); } catch (err) { Logger.log("Confirmation email failed: " + err); }
+
     return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);
   } finally {
     try { lock.releaseLock(); } catch (e) {}
   }
+}
+
+/* =========================================================
+   อีเมลยืนยันถึงผู้สมัคร / นายจ้าง
+   - Internship, Manpower: ภาษาไทย (หรืออังกฤษ ถ้าผู้สมัครใช้เว็บเป็น EN)
+   - Employer: ภาษาอังกฤษเสมอ
+   ปิดได้โดยตั้ง SEND_CONFIRMATION = false
+   ========================================================= */
+const SEND_CONFIRMATION = true;
+const REPLY_TO = "winner96mp@gmail.com";
+const CONTACT_PHONES = "064-9607917 (ALINA), 064-9607827 (ALFRED)";
+const SENDER_NAMES = { internship: "Winner HR International", job: "Winner 96 Management Manpower", employer: "Winner 96 Management Manpower" };
+
+function sendConfirmation(type, data, lang) {
+  if (!SEND_CONFIRMATION || !SENDER_NAMES[type]) return;
+  const to = String(data["อีเมล"] || data["Email"] || "").trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return;
+  if (MailApp.getRemainingDailyQuota() < 5) return; // เก็บโควตาไว้ให้อีเมลแจ้งทีมงาน
+
+  const g = function (k) { return String(data[k] || "").trim(); };
+  const en = type === "employer" || lang === "en";
+  const company = SENDER_NAMES[type];
+  let subject, greet, lines;
+
+  if (type === "employer") {
+    subject = "We received your request — " + company;
+    greet = "Dear " + (g("Contact Person") || "Sir/Madam") + ",";
+    lines = ["Thank you for contacting " + company + ". We have received your staffing request" +
+      (g("Company Name") ? " for " + g("Company Name") : "") + ".",
+      "Our team will review the details and get back to you within 1–2 business days."];
+  } else if (type === "internship") {
+    const pos = [g("ตำแหน่งที่สนใจ (อันดับ 1)"), g("ตำแหน่งที่สนใจ (อันดับ 2)")].filter(String).join(", ");
+    const who = en ? (g("ชื่อ-นามสกุล (อังกฤษ)") || g("ชื่อ-นามสกุล (ไทย)")) : (g("ชื่อ-นามสกุล (ไทย)") || g("ชื่อ-นามสกุล (อังกฤษ)"));
+    subject = en ? "We received your application — " + company : "ได้รับใบสมัครของคุณแล้ว — " + company;
+    greet = en ? "Dear " + who + "," : "สวัสดีคุณ " + who + ",";
+    lines = en
+      ? ["Thank you for applying to the Taiwan Hotel Internship Program." + (pos ? " Position: " + pos + "." : ""),
+         "Our team will contact you within 1–2 business days."]
+      : ["ขอบคุณที่สมัครโครงการฝึกงานโรงแรมไต้หวัน เราได้รับใบสมัครของคุณเรียบร้อยแล้ว" + (pos ? " (ตำแหน่ง: " + pos + ")" : ""),
+         "ทีมงานจะติดต่อกลับภายใน 1–2 วันทำการ"];
+  } else { // job
+    const who = en ? (g("ชื่อ-นามสกุล (อังกฤษ)") || g("ชื่อ-นามสกุล")) : (g("ชื่อ-นามสกุล") || g("ชื่อ-นามสกุล (อังกฤษ)"));
+    const country = en ? ((g("ประเทศ").match(/\(([^)]+)\)\s*$/) || [])[1] || g("ประเทศ")) : g("ประเทศ"); // "ไต้หวัน (Taiwan)" → "Taiwan"
+    const detail = [country, g("ตำแหน่ง")].filter(String).join(" · ");
+    subject = en ? "We received your application — " + company : "ได้รับใบสมัครของคุณแล้ว — " + company;
+    greet = en ? "Dear " + who + "," : "สวัสดีคุณ " + who + ",";
+    lines = en
+      ? ["Thank you for applying for an overseas job with us." + (detail ? " (" + detail + ")" : ""),
+         "Our team will contact you within 1–2 business days."]
+      : ["ขอบคุณที่สมัครงานต่างประเทศกับเรา เราได้รับใบสมัครของคุณเรียบร้อยแล้ว" + (detail ? " (" + detail + ")" : ""),
+         "ทีมงานจะติดต่อกลับภายใน 1–2 วันทำการ"];
+  }
+
+  const contact = en ? "Questions? Call " + CONTACT_PHONES + " or reply to this email."
+                     : "สอบถามเพิ่มเติม โทร " + CONTACT_PHONES + " หรือตอบกลับอีเมลนี้";
+  const note = en ? "This is an automatic confirmation. Please do not submit the form again."
+                  : "อีเมลนี้ส่งอัตโนมัติเพื่อยืนยันการสมัคร ไม่ต้องส่งใบสมัครซ้ำ";
+  const sign = en ? "Best regards,\n" + company : "ขอแสดงความนับถือ\n" + company;
+  const esc = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+
+  const text = [greet, ""].concat(lines, ["", contact, "", sign, "", note]).join("\n");
+  const html =
+    '<div style="font-family:Arial,Tahoma,sans-serif;font-size:15px;color:#1f2937;line-height:1.6;max-width:560px">' +
+    '<div style="background:#0b2f86;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-weight:bold">' + esc(company) + '</div>' +
+    '<div style="border:1px solid #e5e7eb;border-top:0;padding:20px;border-radius:0 0 8px 8px">' +
+    '<p>' + esc(greet) + '</p>' + lines.map(function (l) { return '<p>' + esc(l) + '</p>'; }).join("") +
+    '<p>' + esc(contact) + '</p><p>' + esc(sign).replace(/\n/g, "<br>") + '</p>' +
+    '<p style="color:#6b7280;font-size:12px;margin-top:20px">' + esc(note) + '</p></div></div>';
+
+  MailApp.sendEmail({ to: to, subject: subject, body: text, htmlBody: html, name: company, replyTo: REPLY_TO });
 }
 
 /* =========================================================
@@ -322,6 +400,8 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu("Winner")
     .addItem("สร้าง PDF ใบสมัคร (แถวที่เลือก)", "makePdfForSelectedRows")
     .addItem("ย้ายใบสมัครจากแท็บ Other ไปแท็บที่ถูกต้อง", "moveOtherRows")
+    .addItem("อัปเดตสถิติผู้เข้าชม (แท็บ Stats)", "writeStatsSheet")
+    .addItem("รีเซ็ตสถิติผู้เข้าชม (เริ่มนับจาก 0)", "resetStats")
     .addToUi();
 }
 
@@ -408,10 +488,83 @@ function getUploadFolder() {
 
 /** เปิด URL /exec ในเบราว์เซอร์เพื่อตรวจว่าโค้ดเวอร์ชันไหน deploy อยู่ (ไม่บันทึกอะไรลงชีต)
  *  เติม ?formType=job ท้าย URL เพื่อดูว่าใบสมัครประเภทนั้นจะไปลงแท็บไหน */
-const CODE_VERSION = "2026-11-19 employer-v1";
+const CODE_VERSION = "2026-11-25 stats-v1";
+
+/** ▶ ทดสอบอีเมลยืนยัน: เลือกฟังก์ชันนี้ → Run → จะส่งตัวอย่าง 3 แบบไปที่อีเมลของเจ้าของสคริปต์ */
+function testConfirmation() {
+  const me = Session.getEffectiveUser().getEmail();
+  sendConfirmation("internship", { "อีเมล": me, "ชื่อ-นามสกุล (ไทย)": "ทดสอบ ระบบ", "ตำแหน่งที่สนใจ (อันดับ 1)": "Front Office" }, "th");
+  sendConfirmation("job", { "อีเมล": me, "ชื่อ-นามสกุล": "ทดสอบ ระบบ", "ประเทศ": "ไต้หวัน (Taiwan)", "ตำแหน่ง": "พนักงานโรงงาน" }, "th");
+  sendConfirmation("employer", { "Email": me, "Contact Person": "Test User", "Company Name": "Test Co." }, "en");
+  Logger.log("Sent 3 test emails to " + me + " · remaining quota today: " + MailApp.getRemainingDailyQuota());
+}
+
+/* =========================================================
+   สถิติผู้เข้าชม: เว็บเรียก /exec?hit=<หน้า> (นับ 1 ครั้งต่อการเปิดเว็บ 1 รอบ)
+   หรือ ?hit=<หน้า>&count=0 (อ่านอย่างเดียว) → { views, total }
+   เก็บใน Script Properties · ดูทุกหน้า: เมนู Winner → อัปเดตสถิติผู้เข้าชม (แท็บ "Stats")
+   ========================================================= */
+const STATS_PAGE_RE = /^(index|internship|job|job-country|employers|about)\.html(\?c=[a-z0-9-]{1,30})?$/;
+const STATS_TOTAL = "views:__total";
+
+function hitCounter(p) {
+  const page = String(p.hit || "").toLowerCase().trim();
+  if (!STATS_PAGE_RE.test(page)) return { ok: false, error: "unknown page" };
+  const props = PropertiesService.getScriptProperties();
+  const key = "views:" + page;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    let views = Number(props.getProperty(key) || 0), total = Number(props.getProperty(STATS_TOTAL) || 0);
+    if (p.count !== "0") {
+      views++; total++;
+      const upd = {}; upd[key] = String(views); upd[STATS_TOTAL] = String(total);
+      props.setProperties(upd);
+    }
+    return { ok: true, page: page, views: views, total: total };
+  } finally { lock.releaseLock(); }
+}
+
+/** เมนู Winner → อัปเดตสถิติผู้เข้าชม: เขียนยอดทุกหน้าลงแท็บ "Stats" */
+function writeStatsSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const all = PropertiesService.getScriptProperties().getProperties();
+  const rows = Object.keys(all).filter(function (k) { return k.indexOf("views:") === 0 && k !== STATS_TOTAL; })
+    .map(function (k) { return [k.slice(6), Number(all[k])]; })
+    .sort(function (a, b) { return b[1] - a[1]; });
+  rows.push(["รวมทั้งเว็บไซต์", Number(all[STATS_TOTAL] || 0)]);
+  const sh = ss.getSheetByName("Stats") || ss.insertSheet("Stats");
+  sh.clear();
+  sh.getRange(1, 1, 1, 3).setValues([["หน้าเว็บ", "จำนวนผู้เข้าชม", "อัปเดตเมื่อ " + Utilities.formatDate(new Date(), "Asia/Bangkok", "d/M/yyyy HH:mm")]])
+    .setFontWeight("bold").setBackground("#0b2f86").setFontColor("#ffffff");
+  sh.getRange(2, 1, rows.length, 2).setValues(rows);
+  sh.getRange(rows.length + 1, 1, 1, 2).setFontWeight("bold");
+  sh.setFrozenRows(1);
+  ss.toast("อัปเดตสถิติแล้ว", "Winner");
+}
+
+/** เมนู Winner → รีเซ็ตสถิติผู้เข้าชม: ถามยืนยันก่อน แล้วล้างยอดทุกหน้าเป็น 0 */
+function resetStats() {
+  const ui = SpreadsheetApp.getUi();
+  const ok = ui.alert("รีเซ็ตสถิติผู้เข้าชม", "ล้างยอดผู้เข้าชมทุกหน้าให้เริ่มนับจาก 0 ใช่ไหม?\n(ย้อนกลับไม่ได้)", ui.ButtonSet.YES_NO);
+  if (ok !== ui.Button.YES) return;
+  const props = PropertiesService.getScriptProperties();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  let n = 0;
+  try {
+    Object.keys(props.getProperties()).forEach(function (k) {
+      if (k.indexOf("views:") === 0) { props.deleteProperty(k); n++; }
+    });
+  } finally { lock.releaseLock(); }
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Stats");
+  if (sh) writeStatsSheet();
+  SpreadsheetApp.getActiveSpreadsheet().toast("รีเซ็ตแล้ว (" + n + " รายการ) เริ่มนับใหม่จาก 0", "Winner");
+}
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
+  if (p.hit !== undefined) return ContentService.createTextOutput(JSON.stringify(hitCounter(p))).setMimeType(ContentService.MimeType.JSON);
   const out = { ok: true, message: "Winner form endpoint is running.", version: CODE_VERSION, sheets: SHEET_NAMES };
   if (p.formType !== undefined || p["หน้าเว็บ"] !== undefined) {
     const type = detectType(p.formType, p);

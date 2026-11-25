@@ -9,8 +9,8 @@
 
   /* ข้อความแจ้งเตือน: ไทย (ค่าเริ่มต้น) / อังกฤษ (<form data-lang="en">) */
   const MSG = {
-    th: { required: "กรุณากรอกข้อมูลช่องนี้", choose: "กรุณาเลือกอย่างน้อย 1 ตัวเลือก", consent: "กรุณายอมรับเงื่อนไขการเก็บข้อมูลส่วนบุคคล", file: "กรุณาแนบไฟล์", fileType: "รองรับเฉพาะไฟล์ ", fileSize: (m) => `ไฟล์ใหญ่เกิน ${m} MB กรุณาลดขนาดไฟล์`, email: "รูปแบบอีเมลไม่ถูกต้อง", tel: "กรุณากรอกเบอร์โทรศัพท์ 9-10 หลัก เช่น 0812345678", pattern: "รูปแบบข้อมูลไม่ถูกต้อง", sending: "กำลังส่งข้อมูล...", overlay: "กำลังส่งใบสมัคร...", wait: "กรุณารอสักครู่ และอย่าปิดหน้านี้", fail: "ส่งข้อมูลไม่สำเร็จ กรุณาลองใหม่ หรือโทรติดต่อเรา" },
-    en: { required: "Please fill in this field", choose: "Please choose at least one option", consent: "Please accept the data consent to continue", file: "Please attach a file", fileType: "Accepted file types: ", fileSize: (m) => `File is larger than ${m} MB`, email: "Please enter a valid email address", tel: "Please enter a valid phone number, e.g. +886 912 345 678", pattern: "Invalid format", sending: "Sending...", overlay: "Sending your request...", wait: "Please wait and keep this page open", fail: "Could not send. Please try again or email us." }
+    th: { required: "กรุณากรอกข้อมูลช่องนี้", choose: "กรุณาเลือกอย่างน้อย 1 ตัวเลือก", consent: "กรุณายอมรับเงื่อนไขการเก็บข้อมูลส่วนบุคคล", file: "กรุณาแนบไฟล์", fileType: "รองรับเฉพาะไฟล์ ", fileSize: (m) => `ไฟล์ใหญ่เกิน ${m} MB กรุณาลดขนาดไฟล์`, email: "รูปแบบอีเมลไม่ถูกต้อง", tel: "กรุณากรอกเบอร์โทรศัพท์ 9-10 หลัก เช่น 0812345678", pattern: "รูปแบบข้อมูลไม่ถูกต้อง", enOnly: "กรุณากรอกเป็นภาษาอังกฤษเท่านั้น (A–Z)", sending: "กำลังส่งข้อมูล...", overlay: "กำลังส่งใบสมัคร...", wait: "กรุณารอสักครู่ และอย่าปิดหน้านี้", fail: "ส่งข้อมูลไม่สำเร็จ กรุณาลองใหม่ หรือโทรติดต่อเรา" },
+    en: { required: "Please fill in this field", choose: "Please choose at least one option", consent: "Please accept the data consent to continue", file: "Please attach a file", fileType: "Accepted file types: ", fileSize: (m) => `File is larger than ${m} MB`, email: "Please enter a valid email address", tel: "Please enter a valid phone number, e.g. +886 912 345 678", pattern: "Invalid format", enOnly: "English letters only (A–Z)", sending: "Sending...", overlay: "Sending your request...", wait: "Please wait and keep this page open", fail: "Could not send. Please try again or email us." }
   };
   const msgs = (form) => MSG[form.dataset.lang === "en" ? "en" : "th"];
 
@@ -84,6 +84,12 @@
         setInvalid(el, M.tel);
         firstBad = firstBad || el;
       }
+      // ช่องภาษาอังกฤษล้วน (data-en-only): ตัวอักษร A–Z, ช่องว่าง, จุด, ขีด, '
+      if ("enOnly" in el.dataset && !/^[A-Za-z][A-Za-z .'-]*$/.test(v)) {
+        setInvalid(el, M.enOnly);
+        firstBad = firstBad || el;
+        return;
+      }
       if (el.pattern && !new RegExp(el.pattern).test(v)) {
         setInvalid(el, el.title || M.pattern);
         firstBad = firstBad || el;
@@ -123,6 +129,7 @@
     data["วันที่ส่ง"] = new Date().toLocaleString("th-TH", { timeZone: "Asia/Bangkok" });
     data["formType"] = form.dataset.form;
     data["หน้าเว็บ"] = location.pathname.split("/").pop() + location.search;
+    data["_lang"] = window.WINNER_I18N?.isEn?.() ? "en" : "th"; // ภาษาของอีเมลยืนยัน (ไม่บันทึกลงชีต)
     return data;
   }
 
@@ -183,7 +190,21 @@
 
   document.querySelectorAll("form[data-form]").forEach((form) => {
     form.noValidate = true;
-    form.addEventListener("input", (e) => clearInvalid(e.target));
+    form.addEventListener("input", (e) => {
+      const el = e.target;
+      // ช่องภาษาอังกฤษล้วน: ตัดตัวอักษรที่ไม่ใช่ภาษาอังกฤษออกทันที แล้วเตือน
+      if (el.dataset && "enOnly" in el.dataset) {
+        const clean = el.value.replace(/[^A-Za-z .'-]/g, "").replace(/ {2,}/g, " ");
+        if (clean !== el.value) {
+          const pos = Math.max(0, (el.selectionStart || clean.length) - (el.value.length - clean.length));
+          el.value = clean;
+          try { el.setSelectionRange(pos, pos); } catch (err) {}
+          setInvalid(el, msgs(form).enOnly);
+          return;
+        }
+      }
+      clearInvalid(el);
+    });
     form.addEventListener("change", (e) => clearInvalid(e.target));
 
     form.addEventListener("submit", async (e) => {
