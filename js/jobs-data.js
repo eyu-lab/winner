@@ -22,11 +22,12 @@ window.JOB_COUNTRIES = [
     heroImage: "assets/images/job-taiwan-hero.jpg",
     lead: "โอกาสทำงานในไต้หวันกับนายจ้างที่ผ่านการตรวจสอบ สัญญาจ้างถูกต้องตามกฎหมายแรงงาน ดูแลครบทุกขั้นตอนตั้งแต่สมัครจนถึงวันเดินทาง",
     // ใบประกาศรับสมัคร (แสดงใต้แบนเนอร์) — status: "open" = เปิดรับ, "closed" = หมดเขตรับสมัครแล้ว
+    // form: "caregiver" = กดสมัครแล้วขึ้นใบสมัครเฉพาะของประกาศนั้น (ดู js/ann-forms.js) · ไม่ใส่ = ใบสมัครงานทั่วไป
     announcements: [
       { image: "assets/images/announce/taiwan-paper-factory.jpg", title: "งานโรงงานกระดาษ ไต้หวัน", detail: "เงินเดือนเริ่มต้น 29,500 TWD · มี OT ทุกวัน", status: "closed" },
       { image: "assets/images/announce/taiwan-saa-plc.jpg", title: "SAA Symtek Automation Asia · ตำแหน่ง PLC", detail: "เงินเดือน 35,000–50,000 บาท/เดือน", status: "closed" },
       { image: "assets/images/announce/taiwan-saa-symtek.jpg", title: "ร่วมงานกับ SAA Symtek Automation Asia", detail: "ยินดีรับผู้มีประสบการณ์ PLC", status: "closed" },
-      { image: "assets/images/announce/taiwan-caregiver.jpg", title: "ดูแลผู้สูงอายุที่ไต้หวัน", detail: "อบรมภาษา + หลักสูตรเพิ่มเติม", status: "open" }
+      { image: "assets/images/announce/taiwan-caregiver.jpg", title: "ดูแลผู้สูงอายุที่ไต้หวัน", detail: "อบรมภาษา + หลักสูตรเพิ่มเติม", status: "open", form: "caregiver" }
     ],
     positions: [],   // TODO: ใส่ตำแหน่งงานไต้หวัน
     benefits: []     // TODO: ใส่สวัสดิการไต้หวัน

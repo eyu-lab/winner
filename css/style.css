@@ -1357,3 +1357,30 @@ html.av-lock { overflow: hidden; }
 .visit-count b { color: var(--navy, #0b2f86); font-weight: 700; }
 .visit-count .vc-sep { opacity: .4; }
 @media (max-width: 640px) { .visit-count { left: 10px; bottom: 10px; padding: 5px 11px; font-size: 11px; } }
+
+/* ===== ใบสมัครเฉพาะประกาศ (js/ann-forms.js) ===== */
+.apply-forms { min-width: 0; }
+.apply-forms > .form-card[hidden] { display: none; }
+.form-switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.fs-tag { display: inline-flex; align-items: center; gap: 6px; background: #e7f8ef; color: #15803d; font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 999px; }
+.fs-back { display: inline-flex; align-items: center; gap: 4px; background: none; border: 1px solid var(--line); color: var(--muted); font: inherit; font-size: 13px; padding: 5px 12px 5px 8px; border-radius: 999px; cursor: pointer; transition: .2s; }
+.fs-back:hover { border-color: var(--navy); color: var(--navy); }
+.fs-back svg { width: 14px; height: 14px; }
+.scale-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.scale-row small { color: var(--muted); font-size: 12px; }
+.rank-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+.rank-item { position: relative; display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; font-size: 14px; padding: 12px 14px; border-radius: 12px; border: 1.5px dashed #cbd5e1; background: #f8fafc; color: var(--text, #1f2937); cursor: pointer; transition: border-color .2s, background .2s, transform .15s; }
+.rank-item:hover { border-color: var(--navy); }
+.rank-item:active { transform: scale(.98); }
+.rank-no { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 15px; border: 1.5px solid #cbd5e1; color: transparent; background: #fff; transition: .2s; }
+.rank-item.on { border-style: solid; border-color: var(--navy); background: #eef3ff; }
+.rank-item.on .rank-no { background: var(--navy); border-color: var(--navy); color: #fff; }
+.rank-item.first .rank-no { background: var(--yellow, #f7c21a); border-color: var(--yellow, #f7c21a); color: #4a3300; }
+.rank-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; min-height: 24px; }
+.rank-status { font-size: 13px; color: var(--muted); }
+.rank-status.done { color: #15803d; font-weight: 600; }
+.rank-reset { background: none; border: 0; color: var(--navy); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 0; }
+.rank-check { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.rank-field { position: relative; }
+.rank-field.invalid .rank-item:not(.on) { border-color: #e11d48; }
+@media (max-width: 640px) { .rank-list { grid-template-columns: 1fr; } }

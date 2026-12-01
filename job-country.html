@@ -19,6 +19,7 @@
   <script src="js/i18n-en.js"></script>
   <script src="js/layout.js"></script>
   <script src="js/thai-date.js"></script>
+  <script src="js/ann-forms.js"></script>
   <script>
     /* Render the country page from JOB_COUNTRIES (js/jobs-data.js) */
     (function () {
@@ -80,6 +81,19 @@
       const anns = (c.announcements || []).slice().sort((a, b) => (a.status === "closed") - (b.status === "closed"));
       const annThumb = (src) => src.replace(/\/announce\/([^/]+)$/, "/announce/thumb/$1");
       const annOpenCount = anns.filter((a) => a.status !== "closed").length;
+      /* ใบสมัครเฉพาะประกาศ (js/ann-forms.js) — ประกาศที่มี form: "<key>" */
+      const ANN_FORMS = window.WINNER_ANN_FORMS || {};
+      const annFormKeys = [...new Set(anns.filter((a) => a.status !== "closed" && ANN_FORMS[a.form]).map((a) => a.form))];
+      const annFormCards = annFormKeys.map((k) => `
+            <div class="form-card" data-form-card="${k}" hidden>
+              <form data-form="${k}">${ANN_FORMS[k].html(c)}</form>
+              <div class="form-success" role="status">
+                <div class="ok">${ICONS.check}</div>
+                <h3>ลงทะเบียนเรียบร้อยแล้ว!</h3>
+                <p>ทีมงาน Winner 96 จะติดต่อกลับโดยเร็วที่สุด<br>สอบถามเพิ่มเติม โทร ${esc(phoneText)}</p>
+                <div style="margin-top:20px"><button type="button" class="btn btn-yellow" data-form-again>ลงทะเบียนอีกครั้ง</button></div>
+              </div>
+            </div>`).join("");
       const annCards = anns.map((a, i) => {
         const closed = a.status === "closed";
         return `<article class="ann-slide${closed ? " closed" : ""}" data-ann="${i}">
@@ -177,7 +191,8 @@ ${anns.length ? "" : `
                 <a href="mailto:${CT.email}">${ICONS.mail} ${esc(CT.email)}</a>
               </div>
             </aside>
-            <div class="form-card reveal">
+            <div class="apply-forms">
+            <div class="form-card reveal" data-form-card="job">
               <form data-form="job">
                 <input type="hidden" name="ประเทศ" value="${esc(c.nameTh)} (${esc(c.nameEn)})">
                 <h3>ใบสมัครงาน · ${esc(c.nameEn)}</h3>
@@ -243,12 +258,37 @@ ${expBlock("ต่างประเทศ", "abroad", 6)}
                 <p>ทีมงาน Winner 96 จะติดต่อกลับโดยเร็วที่สุด<br>สอบถามเพิ่มเติม โทร ${esc(phoneText)}</p>
                 <div style="margin-top:20px"><button type="button" class="btn btn-yellow" data-form-again>สมัครอีกตำแหน่ง</button></div>
               </div>
+            </div>${annFormCards}
             </div>
           </div>
         </div>
       </section>`;
 
       document.getElementById("cs").addEventListener("change", (e) => (location.href = `job-country.html?c=${e.target.value}`));
+
+      /* ===== สลับใบสมัคร: ทั่วไป (job) ↔ เฉพาะประกาศ (ann-forms.js) ===== */
+      annFormKeys.forEach((k) => ANN_FORMS[k].init?.(main.querySelector(`form[data-form="${k}"]`)));
+      const showForm = (key, scroll) => {
+        const cards = [...main.querySelectorAll("[data-form-card]")];
+        const target = cards.find((x) => x.dataset.formCard === key) || cards[0];
+        cards.forEach((x) => (x.hidden = x !== target));
+        target.classList.add("in", "visible");
+        if (scroll) window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - 90, behavior: "smooth" });
+        return target;
+      };
+      window.WINNER_SHOW_FORM = showForm;
+      main.addEventListener("click", (e) => {
+        const use = e.target.closest("[data-use-form]");
+        if (use) return showForm(use.dataset.useForm, true);
+        // ปุ่ม "สมัครงานตอนนี้" / ลิงก์ #apply ทั่วไป → ใบสมัครงานทั่วไป
+        if (e.target.closest('a[href="#apply"]:not([data-ann-apply])')) showForm("job");
+      });
+      // ลิงก์ตรงไปฟอร์มเฉพาะ: job-country.html?c=taiwan&form=caregiver
+      const formParam = new URLSearchParams(location.search).get("form");
+      if (formParam && annFormKeys.includes(formParam)) {
+        showForm(formParam);
+        setTimeout(() => showForm(formParam, true), 300);
+      }
 
       /* ===== ดูใบประกาศแบบเต็ม (ใช้หน้าตาเดียวกับอัลบั้มหน้า Internship) ===== */
       (function announcementViewer() {
@@ -312,7 +352,15 @@ ${expBlock("ต่างประเทศ", "abroad", 6)}
         };
         /* "สมัครตำแหน่งนี้" → ใส่ชื่อประกาศในช่องตำแหน่ง แล้วเลื่อนไปที่ฟอร์ม */
         const applyFor = (i) => {
-          const a = anns[i], pos = main.querySelector("#j-pos");
+          const a = anns[i];
+          // ประกาศที่มีใบสมัครของตัวเอง → แสดงฟอร์มนั้นแทน
+          if (a && annFormKeys.includes(a.form)) {
+            const card = showForm(a.form, true);
+            setTimeout(() => card.querySelector("input:not([type=hidden]), select")?.focus({ preventScroll: true }), 700);
+            return;
+          }
+          showForm("job");
+          const pos = main.querySelector("#j-pos");
           if (!a || !pos) return;
           if (pos.tagName === "SELECT" && ![...pos.options].some((o) => o.value === a.title)) pos.add(new Option(a.title, a.title), 1);
           pos.value = a.title;

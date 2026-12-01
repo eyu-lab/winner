@@ -42,7 +42,7 @@
  */
 const NOTIFY_EMAIL = ""; // เช่น "winner96mp@gmail.com"
 
-const SHEET_NAMES = { internship: "Internship", job: "Manpower", employer: "Employer" }; // Employer = คำขอจากนายจ้าง (หน้า employers.html)
+const SHEET_NAMES = { internship: "Internship", job: "Manpower", employer: "Employer", caregiver: "Caregiver" }; // Employer = คำขอจากนายจ้าง (หน้า employers.html) · Caregiver = ใบสมัครประกาศดูแลผู้สูงอายุไต้หวัน
 const LEGACY_SHEET_NAMES = { job: "Job" }; // ชื่อแท็บเดิม — ถ้ายังมีอยู่จะถูกเปลี่ยนชื่อเป็นชื่อใหม่ให้อัตโนมัติ (ข้อมูลเดิมไม่หาย)
 
 /** ▶ ฟังก์ชันแรกในไฟล์ = ตัวที่ปุ่ม Run เลือกไว้ให้ — กด Run 1 ครั้งเพื่ออนุญาตสิทธิ์ Google Drive / Docs
@@ -59,7 +59,7 @@ function authorizeDrive() {
 /** หาประเภทฟอร์ม: จาก formType ก่อน ถ้าไม่รู้จักให้ดูจากหน้าเว็บที่ส่งมา */
 function detectType(rawType, data) {
   const t = String(rawType || "").toLowerCase().trim();
-  const ALIASES = { job: "job", manpower: "job", internship: "internship", employer: "employer", employers: "employer" };
+  const ALIASES = { job: "job", manpower: "job", internship: "internship", employer: "employer", employers: "employer", caregiver: "caregiver" };
   if (ALIASES[t]) return ALIASES[t];
   const page = String((data || {})["หน้าเว็บ"] || "");
   if (/^employer/i.test(page)) return "employer";
@@ -148,11 +148,11 @@ function doPost(e) {
 const SEND_CONFIRMATION = true;
 const REPLY_TO = "winner96mp@gmail.com";
 const CONTACT_PHONES = "064-9607917 (ALINA), 064-9607827 (ALFRED)";
-const SENDER_NAMES = { internship: "Winner HR International", job: "Winner 96 Management Manpower", employer: "Winner 96 Management Manpower" };
+const SENDER_NAMES = { internship: "Winner HR International", job: "Winner 96 Management Manpower", employer: "Winner 96 Management Manpower", caregiver: "Winner 96 Management Manpower" };
 
 function sendConfirmation(type, data, lang) {
   if (!SEND_CONFIRMATION || !SENDER_NAMES[type]) return;
-  const to = String(data["อีเมล"] || data["Email"] || "").trim();
+  const to = String(data["อีเมล"] || data["Email"] || data["อีเมล หรือ Line ID"] || "").trim(); // Line ID (ไม่ใช่อีเมล) → ไม่ส่ง
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return;
   if (MailApp.getRemainingDailyQuota() < 5) return; // เก็บโควตาไว้ให้อีเมลแจ้งทีมงาน
 
@@ -488,7 +488,7 @@ function getUploadFolder() {
 
 /** เปิด URL /exec ในเบราว์เซอร์เพื่อตรวจว่าโค้ดเวอร์ชันไหน deploy อยู่ (ไม่บันทึกอะไรลงชีต)
  *  เติม ?formType=job ท้าย URL เพื่อดูว่าใบสมัครประเภทนั้นจะไปลงแท็บไหน */
-const CODE_VERSION = "2026-11-25 stats-v1";
+const CODE_VERSION = "2026-12-01 caregiver-v1";
 
 /** ▶ ทดสอบอีเมลยืนยัน: เลือกฟังก์ชันนี้ → Run → จะส่งตัวอย่าง 3 แบบไปที่อีเมลของเจ้าของสคริปต์ */
 function testConfirmation() {

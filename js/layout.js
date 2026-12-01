@@ -386,11 +386,14 @@
   function initVisitCount() {
     const el = document.querySelector(".visit-count");
     if (!el || !CFG.formEndpoint || !/^https:/.test(CFG.formEndpoint)) return;
-    const pageKey = pageFile + (pageFile === "job-country.html" ? location.search.toLowerCase().match(/^\?c=[a-z0-9-]+/)?.[0] || "" : "");
+    const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === "file:"; // เครื่องพัฒนา: แสดงยอดแต่ไม่นับเพิ่ม
+    // Netlify ตัด .html ออกจาก URL (/internship) → ใช้ชื่อไฟล์เต็มเป็น key เสมอ
+    const base = pageFile.includes(".") ? pageFile : pageFile + ".html";
+    const pageKey = base + (base === "job-country.html" ? location.search.toLowerCase().match(/^\?c=[a-z0-9-]+/)?.[0] || "" : "");
     const seenKey = "winner_seen_" + pageKey;
     let seen = false;
     try { seen = sessionStorage.getItem(seenKey) === "1"; sessionStorage.setItem(seenKey, "1"); } catch (e) {}
-    const url = CFG.formEndpoint + "?hit=" + encodeURIComponent(pageKey) + (seen ? "&count=0" : "");
+    const url = CFG.formEndpoint + "?hit=" + encodeURIComponent(pageKey) + (seen || local ? "&count=0" : "");
     fetch(url).then((r) => r.json()).then((d) => {
       if (!d || !d.ok || typeof d.views !== "number") return;
       const n = (v) => v.toLocaleString("en-US");

@@ -69,7 +69,7 @@
       }
       const v = (el.value || "").trim();
       if (el.required && !v) {
-        setInvalid(el, M.required);
+        setInvalid(el, el.dataset.msg || M.required);
         firstBad = firstBad || el;
         return;
       }
