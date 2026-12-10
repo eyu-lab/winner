@@ -14,21 +14,10 @@
   <div id="site-header"></div>
 
   <main>
-    <section class="hero-carousel" aria-label="แบนเนอร์">
+    <section class="hero-carousel single" aria-label="แบนเนอร์">
       <div class="slides">
-        <div class="slide media ph-hr" data-img="assets/images/banner-home-1.jpg" data-img-en="assets/images/banner-hr-en.webp">
-          <div class="slide-content fallback-only">
-          </div>
-        </div>
-        <div class="slide media ph-w96" data-img="assets/images/banner-home-2.jpg" data-img-en="assets/images/banner-w96-en.webp">
-          <div class="license-pill fallback-only"><span data-icon="shieldCheck"></span>ใบอนุญาตเลขที่ ต.1299/2568</div>
-          <div class="slide-content fallback-only">
-            <div class="banner-logo-text">WINNER 96</div>
-            <div class="banner-title-w96">อยากทำงานต่างประเทศ<br>เริ่มต้นอย่างถูกต้องกับ <b>WINNER 96</b></div>
-            <p style="margin-top:10px;opacity:.85">เชื่อมต่อคนไทย สู่โอกาสการทำงานในต่างประเทศ · เดินทางปลอดภัย มั่นใจ ถูกกฎหมาย</p>
-          </div>
-        </div>
-        <!-- เพิ่มสไลด์ที่ 3: คัดลอกบล็อกด้านบน แล้วเปลี่ยน data-img เป็น assets/images/banner-home-3.jpg -->
+        <div class="slide media ph-hr" data-img="assets/images/banner-home-th-hd.jpg" data-img-en="assets/images/banner-home-en-hd.jpg" role="img" aria-label="โครงการฝึกงานต่างประเทศ · ต่อยอดอนาคตการทำงานสู่เวทีระดับสากล"></div>
+        <!-- อยากกลับไปเป็นสไลด์หลายรูป: เพิ่ม <div class="slide media" data-img="..."></div> แล้วลบคลาส single ออกจาก section -->
       </div>
       <button class="carousel-btn prev" aria-label="สไลด์ก่อนหน้า" data-icon="chevLeft"></button>
       <button class="carousel-btn next" aria-label="สไลด์ถัดไป" data-icon="chevRight"></button>
@@ -99,6 +88,7 @@
       const root = document.querySelector(".hero-carousel");
       const track = root.querySelector(".slides");
       const slides = track.children;
+      if (slides.length < 2) return; /* แบนเนอร์รูปเดียว: ไม่ต้องเลื่อน */
       const dots = root.querySelector(".dots");
       let i = 0, timer;
       for (let k = 0; k < slides.length; k++) {

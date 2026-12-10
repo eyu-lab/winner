@@ -1384,3 +1384,8 @@ html.av-lock { overflow: hidden; }
 .rank-field { position: relative; }
 .rank-field.invalid .rank-item:not(.on) { border-color: #e11d48; }
 @media (max-width: 640px) { .rank-list { grid-template-columns: 1fr; } }
+
+/* Home: single banner (2000×667) — show the whole image edge to edge, no arrows/dots */
+.hero-carousel.single .slide { aspect-ratio: 2000 / 667; min-height: 0; }
+.hero-carousel.single .carousel-btn, .hero-carousel.single .dots { display: none; }
+
